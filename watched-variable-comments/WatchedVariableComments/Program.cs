@@ -1,15 +1,18 @@
 int availableStock = 9;
-const int pickupBuffer = 5;
-Order[] webOrders = [new("WEB-1042", 4), new("WEB-1043", 2)];
+const int minimumForPickup = 5;
+Order[] webOrders = [new("WEB-1042", 3), new("WEB-1043", 4)];
 
 foreach (Order order in webOrders)
 {
-    int stockAfterOrder = availableStock - order.Quantity;
-    bool canShip = stockAfterOrder >= pickupBuffer;
-    availableStock = canShip ? stockAfterOrder : availableStock;
+    int stockIfShipped = availableStock - order.Quantity;
+    bool canShip = stockIfShipped >= minimumForPickup;
+    string status = canShip ? "Can ship" : "Can't ship";
+    Console.WriteLine($"{order.Id}: {status} | {stockIfShipped} left if shipped");
 
-    string status = canShip ? "reserved" : "not reserved (pickup buffer)";
-    Console.WriteLine($"{order.Id} ({order.Quantity} units): {status}; {availableStock} units left");
+    if (canShip)
+    {
+        availableStock = stockIfShipped;
+    }
 }
 
 record Order(string Id, int Quantity);

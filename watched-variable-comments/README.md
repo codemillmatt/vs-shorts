@@ -1,10 +1,11 @@
 # Watched variable comments
 
 Debug two web orders that draw from the same stock as in-store pickup. Start
-with nine units and keep at least five for pickup. The first order reserves
-four units; the second asks for two and is turned down. Add `Keep 5 units for
-pickup` to a **pinned data tip** so the rule stays next to `availableStock`
-as you step through both orders.
+with nine units and keep at least five for pickup. The first order needs
+three units and would leave six, so it can ship. The next needs four and
+would leave two, so it can't ship. Add `Keep at least 5 units for pickup`
+to a **pinned data tip** on `stockIfShipped`. That value shows what each order
+would leave, not the actual stock after the decision.
 
 The [recording outline](outline.md) runs for **55 seconds**, including the hook,
 cuts, reading time, and closing. Everything in the setup section happens before
@@ -40,14 +41,14 @@ installed, install it before opening the solution.
 2. Select the **Debug** build configuration. If needed, right-click the
    `WatchedVariableComments` project and select **Set as Startup Project**.
 3. Open [Program.cs](WatchedVariableComments/Program.cs). Set one breakpoint on
-   **line 9**, `availableStock = canShip ? stockAfterOrder : availableStock;`,
+   **line 9**, `string status = canShip ? "Can ship" : "Can't ship";`,
    by clicking its left gutter or pressing **F9**.
 4. Choose **Debug > Start Debugging** (**F5**). Wait until execution pauses on
-   line 9 for `WEB-1042`. The condition has been evaluated (`canShip = true`),
-   but the assignment has **not** run yet (`availableStock = 9`).
+   line 9 for `WEB-1042`. The app has calculated `stockIfShipped` but hasn't
+   set `status` yet.
 5. Hide tool windows that crowd the editor. Frame the stock calculation, the
-   breakpoint, and the `status` line. Leave room for the pinned tip and a hover
-   over `canShip` without either covering the other. Check the data-tip text
+   breakpoint, and the output line. Leave room for the pinned tip and a hover
+   over `status` without either covering the other. Check the data-tip text
    separately; editor zoom may not enlarge debugger UI.
 6. Rehearse the actions below once. Reset before the take so it starts paused at
    the first hit on line 9 with no data tip or comment already open.
@@ -57,30 +58,28 @@ where needed.
 
 ## Exact demonstration
 
-1. Hover over the first `availableStock` on line 9. The data tip should show `9`.
+1. Hover over `stockIfShipped` in the `canShip` check on line 8. The data tip
+   should show `6`.
 2. Select the pushpin, **Pin to source**. Move the pinned tip only if needed to
-   keep it inside the crop without covering the assignment or `status` line.
+   keep it inside the crop without covering `status` or the output line.
 3. In the pinned tip, select the double down arrow, **Expand to see comment**.
-4. Click in the **Comments** region and type exactly `Keep 5 units for pickup`.
+4. Click in **Comments** and type exactly `Keep at least 5 units for pickup`.
    This is the business rule you're checking, not a value or assertion generated
    by Visual Studio.
 5. Click a blank area in the editor to leave the comment field. Choose
-   **Debug > Step Over** (**F10**) once. At the `status` line, the pinned tip
-   should show `availableStock = 5`, with the comment still visible.
-6. Press **F5** to continue to the same breakpoint for `WEB-1043`. Press **F10**
-   once more. At the `status` line, hover over `canShip` to show `false`
-   without pinning a second tip. The order would leave three units, so it
-   isn't reserved. Move the pointer away and hold on the original tip: the
-   value is still `5` and the note still explains why.
+   **Debug > Step Over** (**F10**) once. Hover over `status` on the
+   `Console.WriteLine` line to show `Can ship` beside the pinned `6`.
+6. Press **F5** to continue to the same breakpoint for `WEB-1043`. The
+   pinned value changes to `2`. Press **F10** once and hover over `status`
+   again to show `Can't ship`. Move the pointer away so viewers can compare
+   the `2` with the minimum of five in the original note.
 
 Expected debugger states for the Windows rehearsal:
 
-| Order | Stop | `stockAfterOrder` | `canShip` | `availableStock` |
-| --- | --- | --- | --- | --- |
-| `WEB-1042` (4 units) | Breakpoint, before the assignment | `5` | `true` | `9` |
-| `WEB-1042` (4 units) | After F10, on `status` | `5` | `true` | `5` |
-| `WEB-1043` (2 units) | After F5, back at the breakpoint | `3` | `false` | `5` |
-| `WEB-1043` (2 units) | After F10, on `status` | `3` | `false` | `5` |
+| Order | Pinned `stockIfShipped` | `status` after F10 |
+| --- | --- | --- |
+| `WEB-1042` (3 units) | `6` | `Can ship` |
+| `WEB-1043` (4 units) | `2` | `Can't ship` |
 
 For another take, while paused, choose **Debug > Clear All DataTips**. Then
 choose **Debug > Stop Debugging** (**Shift+F5**) and start again with **F5**.
@@ -104,8 +103,8 @@ dotnet run --project WatchedVariableComments --configuration Debug --no-build
 Expected console output:
 
 ```text
-WEB-1042 (4 units): reserved; 5 units left
-WEB-1043 (2 units): not reserved (pickup buffer); 5 units left
+WEB-1042: Can ship | 6 left if shipped
+WEB-1043: Can't ship | 2 left if shipped
 ```
 
 The console run checks the code, not data-tip comments. Windows Visual Studio
